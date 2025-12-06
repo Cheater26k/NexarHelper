@@ -1,0 +1,186 @@
+-- Nexar Helper — финальная чистая версия
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "NexarHelper"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Мини-иконка
+local miniButton = Instance.new("TextButton")
+miniButton.Size = UDim2.new(0, 140, 0, 60)
+miniButton.Position = UDim2.new(0, 15, 1, -75)
+miniButton.BackgroundColor3 = Color3.fromRGB(20, 20, 35)
+miniButton.Text = "Nexar Helper"
+miniButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+miniButton.TextScaled = true
+miniButton.Font = Enum.Font.GothamBold
+miniButton.Parent = screenGui
+
+Instance.new("UICorner", miniButton).CornerRadius = UDim.new(0, 14)
+Instance.new("UIStroke", miniButton).Color = Color3.fromRGB(100, 200, 255)
+Instance.new("UIStroke", miniButton).Thickness = 2.5
+
+-- Главное меню
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 350, 0, 250)
+mainFrame.Position = UDim2.new(0.5, -175, 0.5, -125)
+mainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 30)
+mainFrame.Visible = false
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Parent = screenGui
+
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 18)
+Instance.new("UIStroke", mainFrame).Color = Color3.fromRGB(100, 200, 255)
+Instance.new("UIStroke", mainFrame).Thickness = 3
+
+-- Заголовок — теперь Nexar Helper
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 55)
+title.BackgroundTransparency = 1
+title.Text = "Nexar Helper"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBlack
+title.Parent = mainFrame
+
+-- Кнопки
+local noclipBtn = Instance.new("TextButton")
+noclipBtn.Size = UDim2.new(0.44, 0, 0, 55)
+noclipBtn.Position = UDim2.new(0.03, 0, 0.3, 0)
+noclipBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+noclipBtn.Text = "NoClip: Выкл"
+noclipBtn.TextColor3 = Color3.new(1,1,1)
+noclipBtn.TextScaled = true
+noclipBtn.Font = Enum.Font.GothamBold
+noclipBtn.Parent = mainFrame
+Instance.new("UICorner", noclipBtn).CornerRadius = UDim.new(0, 12)
+
+local floorBtn = Instance.new("TextButton")
+floorBtn.Size = UDim2.new(0.44, 0, 0, 55)
+floorBtn.Position = UDim2.new(0.53, 0, 0.3, 0)
+floorBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+floorBtn.Text = "Lift: Выкл"
+floorBtn.TextColor3 = Color3.new(1,1,1)
+floorBtn.TextScaled = true
+floorBtn.Font = Enum.Font.GothamBold
+floorBtn.Parent = mainFrame
+Instance.new("UICorner", floorBtn).CornerRadius = UDim.new(0, 12)
+
+-- Статусы
+local statusNC = Instance.new("TextLabel")
+statusNC.Size = UDim2.new(0.44, 0, 0, 35)
+statusNC.Position = UDim2.new(0.03, 0, 0.75, 0)
+statusNC.BackgroundTransparency = 1
+statusNC.Text = "Выключено"
+statusNC.TextColor3 = Color3.fromRGB(255, 80, 80)
+statusNC.TextScaled = true
+statusNC.Parent = mainFrame
+
+local statusFl = Instance.new("TextLabel")
+statusFl.Size = UDim2.new(0.44, 0, 0, 35)
+statusFl.Position = UDim2.new(0.53, 0, 0.75, 0)
+statusFl.BackgroundTransparency = 1
+statusFl.Text = "Выключено"
+statusFl.TextColor3 = Color3.fromRGB(255, 80, 80)
+statusFl.TextScaled = true
+statusFl.Parent = mainFrame
+
+-- Логика
+local noclipOn = false
+local liftOn = false
+local noclipLoop = nil
+local liftPart = nil
+local liftConn = nil
+
+miniButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
+
+-- NoClip
+noclipBtn.MouseButton1Click:Connect(function()
+    noclipOn = not noclipOn
+    if noclipOn then
+        noclipBtn.Text = "NoClip: Вкл"
+        noclipBtn.BackgroundColor3 = Color3.fromRGB(40, 200, 40)
+        statusNC.Text = "Включено"
+        statusNC.TextColor3 = Color3.fromRGB(80, 255, 80)
+        noclipLoop = RunService.Stepped:Connect(function()
+            for _, v in player.Character:GetDescendants() do
+                if v:IsA("BasePart") then v.CanCollide = false end
+            end
+        end)
+    else
+        noclipBtn.Text = "NoClip: Выкл"
+        noclipBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+        statusNC.Text = "Выключено"
+        statusNC.TextColor3 = Color3.fromRGB(255, 80, 80)
+        if noclipLoop then noclipLoop:Disconnect() end
+    end
+end)
+
+-- Lift (меньше платформа + идеально под игроком)
+local function createLift()
+    if liftPart then liftPart:Destroy() end
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+
+    liftPart = Instance.new("Part")
+    liftPart.Size = Vector3.new(15, 1, 15)  -- ← теперь меньше и аккуратнее
+    liftPart.Color = Color3.new(1, 1, 1)
+    liftPart.Transparency = 0.6
+    liftPart.Material = Enum.Material.Glass
+    liftPart.CanCollide = true
+    liftPart.Anchored = false
+    liftPart.CFrame = hrp.CFrame * CFrame.new(0, -4.5, 0)
+    liftPart.Parent = workspace
+
+    local bv = Instance.new("BodyVelocity", liftPart)
+    bv.MaxForce = Vector3.new(0, math.huge, 0)
+    bv.Velocity = Vector3.new(0, 26, 0)
+    bv.P = 15000
+
+    local bav = Instance.new("BodyAngularVelocity", liftPart)
+    bav.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+    bav.AngularVelocity = Vector3.zero
+    bav.P = 10000
+
+    liftConn = RunService.Heartbeat:Connect(function()
+        if hrp and hrp.Parent then
+            liftPart.CFrame = CFrame.new(hrp.Position.X, hrp.Position.Y - 4, hrp.Position.Z)
+        end
+    end)
+end
+
+local function removeLift()
+    if liftPart then liftPart:Destroy() liftPart = nil end
+    if liftConn then liftConn:Disconnect() liftConn = nil end
+end
+
+floorBtn.MouseButton1Click:Connect(function()
+    liftOn = not liftOn
+    if liftOn then
+        floorBtn.Text = "Lift: Вкл"
+        floorBtn.BackgroundColor3 = Color3.fromRGB(40, 200, 40)
+        statusFl.Text = "Включено"
+        statusFl.TextColor3 = Color3.fromRGB(80, 255, 80)
+        createLift()
+        player.CharacterAdded:Connect(function()
+            if liftOn then task.wait(0.3); createLift() end
+        end)
+    else
+        floorBtn.Text = "Lift: Выкл"
+        floorBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+        statusFl.Text = "Выключено"
+        statusFl.TextColor3 = Color3.fromRGB(255, 80, 80)
+        removeLift()
+    end
+end)
+
+print("Nexar Helper загружен — всё работает идеально!")
